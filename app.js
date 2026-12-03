@@ -1,12 +1,23 @@
 const $ = (id) => document.getElementById(id);
 const CONFIG_KEY = "p2p_supabase_config";
+const DEFAULT_CONFIG = {
+  url: "https://tvhkabykgymzgldpdzfl.supabase.co",
+  key: "sb_publishable_nPzXBh-zJJqvhUvGoI7LbQ_Zg413m4Y"
+};
 let supabase = null;
 let currentUser = null;
 let products = [];
 
 function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
 function show(id){["setup-screen","auth-screen","app-screen"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
-function config(){try{return JSON.parse(localStorage.getItem(CONFIG_KEY)||"null")}catch{return null}}
+function config(){
+ try {
+  const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || "null");
+  return saved?.url && saved?.key ? saved : DEFAULT_CONFIG;
+ } catch {
+  return DEFAULT_CONFIG;
+ }
+}
 function connect(){const c=config();if(!c?.url||!c?.key||!window.supabase)return false;supabase=window.supabase.createClient(c.url,c.key);return true}
 function usernameEmail(username){return username.trim().toLowerCase()+"@pod2pod-control.invalid"}
 function formatMoney(value){return new Intl.NumberFormat("fa-IR").format(Number(value)||0)+" تومان"}
