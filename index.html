@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>POD2POD CONTROL</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div id="toast" class="toast" role="status"></div>
+  <main class="shell">
+    <section id="setup-screen" class="auth-screen hidden">
+      <div class="brand-mark">P2P</div>
+      <p class="eyebrow">راه‌اندازی اولیه</p>
+      <h1>اتصال دیتابیس</h1>
+      <p class="muted">برای ذخیره آنلاین و همگام‌سازی بین دستگاه‌ها، اطلاعات پروژه Supabase را وارد کن. این مقادیر عمومی پروژه هستند؛ هرگز کلید service_role را وارد نکن.</p>
+      <form id="setup-form" class="panel form-stack">
+        <label>Project URL<input id="supabase-url" type="url" placeholder="https://xxxx.supabase.co" required></label>
+        <label>Publishable / anon key<textarea id="supabase-key" rows="3" placeholder="کلید عمومی پروژه" required></textarea></label>
+        <button class="btn primary" type="submit">ذخیره تنظیمات اتصال</button>
+      </form>
+      <button id="back-login" class="text-btn">بازگشت به ورود</button>
+    </section>
+
+    <section id="auth-screen" class="auth-screen">
+      <div class="brand-mark">P2P</div>
+      <p class="eyebrow">POD2POD / INVENTORY</p>
+      <h1>POD2POD CONTROL</h1>
+      <p class="muted">پنل مدیریت محصولات و موجودی</p>
+      <form id="login-form" class="panel form-stack">
+        <label>نام کاربری<input id="username" autocomplete="username" placeholder="مثلاً admin" required minlength="3"></label>
+        <label>رمز عبور<input id="password" type="password" autocomplete="current-password" placeholder="رمز عبور" required minlength="8"></label>
+        <button class="btn primary" type="submit">ورود به پنل</button>
+        <p id="auth-message" class="form-message"></p>
+      </form>
+      <div class="auth-bottom">
+        <span>دسترسی خصوصی</span><button id="open-setup" class="text-btn">تنظیم اتصال دیتابیس</button>
+      </div>
+    </section>
+
+    <section id="app-screen" class="hidden">
+      <header class="topbar">
+        <div class="brand-inline"><div class="brand-mini">P2P</div><div><strong>POD2POD CONTROL</strong><small>مدیریت محصولات</small></div></div>
+        <div class="top-actions"><span id="user-label" class="user-chip"></span><button id="logout" class="btn ghost small">خروج</button></div>
+      </header>
+
+      <section class="welcome">
+        <div><p class="eyebrow">داشبورد مدیریت</p><h1>سلام، خوش اومدی 👋</h1><p class="muted">محصولاتت رو یک‌جا مدیریت کن.</p></div>
+        <button id="add-product" class="btn primary">＋ افزودن محصول</button>
+      </section>
+
+      <section class="stats">
+        <article class="stat-card"><span>کل محصولات</span><strong id="total-count">۰</strong><small>ثبت‌شده در پنل</small></article>
+        <article class="stat-card"><span>موجود</span><strong id="available-count" class="green">۰</strong><small>دارای موجودی</small></article>
+        <article class="stat-card"><span>ناموجود</span><strong id="out-count" class="orange">۰</strong><small>نیازمند شارژ</small></article>
+      </section>
+
+      <section class="content-grid">
+        <div class="panel products-panel">
+          <div class="section-head"><div><h2>فهرست محصولات</h2><p class="muted">با کد، نام یا دسته‌بندی جستجو کن.</p></div><button id="export-data" class="btn ghost small">پشتیبان‌گیری</button></div>
+          <div class="toolbar">
+            <div class="search-wrap"><span>⌕</span><input id="search" placeholder="جستجوی کد محصول؛ مثلاً P2P-1025"></div>
+            <select id="stock-filter"><option value="all">همه وضعیت‌ها</option><option value="in">فقط موجود</option><option value="out">فقط ناموجود</option></select>
+          </div>
+          <div id="product-list" class="product-list"><div class="empty-state">برای نمایش محصولات، وارد پنل شو.</div></div>
+        </div>
+
+        <aside class="panel side-panel">
+          <h2>ابزارهای مدیریت</h2>
+          <p class="muted">از اطلاعات محصولاتت نسخه پشتیبان بگیر.</p>
+          <button id="import-data" class="btn secondary full">بازیابی از فایل پشتیبان</button>
+          <input id="import-file" type="file" accept="application/json" hidden>
+          <div class="side-note"><strong>نکته امنیتی</strong><p>اطلاعات هر حساب فقط برای همان کاربر قابل مشاهده است. فایل پشتیبان را در جای امن نگه دار.</p></div>
+          <button id="change-config" class="text-btn">تنظیمات اتصال دیتابیس</button>
+        </aside>
+      </section>
+      <footer> P2P · مدیریت ساده و منظم محصولات </footer>
+    </section>
+  </main>
+
+  <dialog id="product-dialog" class="dialog">
+    <form id="product-form" class="dialog-card">
+      <div class="dialog-head"><div><p class="eyebrow">مدیریت کالا</p><h2 id="dialog-title">افزودن محصول</h2></div><button type="button" class="icon-btn" id="close-dialog">×</button></div>
+      <input id="product-id" type="hidden">
+      <div class="form-grid">
+        <label>کد محصول *<input id="product-code" required placeholder="P2P-1025"></label>
+        <label>نام محصول *<input id="product-name" required placeholder="نام محصول"></label>
+        <label>دسته‌بندی<input id="product-category" placeholder="مثلاً پاد یک‌بارمصرف"></label>
+        <label>قیمت فروش (تومان) *<input id="product-price" type="number" min="0" step="1" required placeholder="450000"></label>
+        <label>تعداد موجودی *<input id="product-quantity" type="number" min="0" step="1" required value="0"></label>
+        <label>یادداشت<input id="product-notes" placeholder="اختیاری"></label>
+      </div>
+      <p class="muted tiny">وضعیت موجودی به‌صورت خودکار از روی تعداد محاسبه می‌شود.</p>
+      <div class="dialog-actions"><button type="button" id="cancel-dialog" class="btn ghost">انصراف</button><button class="btn primary" type="submit">ذخیره محصول</button></div>
+    </form>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>
